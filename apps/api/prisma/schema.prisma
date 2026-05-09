@@ -1,0 +1,104 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  credits       Int       @default(10)
+  subscription  String @default("FREE")
+  stripeId      String?   @unique
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  videos        Video[]
+  projects      Project[]
+  socialAccounts SocialAccount[]
+  campaigns     Campaign[]
+  agents        AiAgent[]
+}
+
+
+model Video {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  prompt      String
+  status      String @default("PENDING")
+  videoUrl    String?
+  thumbnailUrl String?
+  duration    Float?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  projectId   String?
+  project     Project? @relation(fields: [projectId], references: [id])
+}
+
+
+model Project {
+  id        String   @id @default(cuid())
+  name      String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  videos    Video[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model SocialAccount {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id])
+  platform     String
+  accessToken  String
+  refreshToken String?
+  expiresAt    DateTime?
+  username     String?
+  createdAt    DateTime @default(now())
+
+  scheduledPosts ScheduledPost[]
+}
+
+
+model ScheduledPost {
+  id              String   @id @default(cuid())
+  socialAccountId String
+  socialAccount   SocialAccount @relation(fields: [socialAccountId], references: [id])
+  content         String
+  mediaUrl        String?
+  scheduledAt     DateTime
+  status          String @default("SCHEDULED")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+
+model Campaign {
+  id        String   @id @default(cuid())
+  name      String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  goal      String?
+  status    String   @default("ACTIVE")
+  createdAt DateTime @default(now())
+}
+
+model AiAgent {
+  id        String   @id @default(cuid())
+  name      String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  config    Json?
+  status    String   @default("IDLE")
+  createdAt DateTime @default(now())
+}
